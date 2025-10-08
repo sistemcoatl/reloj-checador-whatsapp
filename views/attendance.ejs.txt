@@ -1,0 +1,282 @@
+<%- include('layout', { title: 'Registros de Asistencia' }) -%>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Registros de Asistencia</h2>
+        <div>
+            <button class="btn btn-primary" onclick="openManualEntry()">
+                <i class="fas fa-plus"></i> Registro Manual
+            </button>
+            <button class="btn btn-success" onclick="exportAttendance()">
+                <i class="fas fa-download"></i> Exportar
+            </button>
+            <a href="/admin/attendance/stats" class="btn btn-info">
+                <i class="fas fa-chart-bar"></i> Estadísticas
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card-body">
+        <form method="get" class="form-row">
+            <div class="form-group">
+                <label class="form-label">Fecha:</label>
+                <input type="date" name="date" value="<%= filters.date || '' %>" 
+                       class="form-control" onchange="this.form.submit()">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Empleado:</label>
+                <select name="employee" class="form-control" onchange="this.form.submit()">
+                    <option value="all">Todos los empleados</option>
+                    <% employees.forEach(emp => { %>
+                        <option value="<%= emp.employeeId %>" 
+                                <%= filters.employee === emp.employeeId ? 'selected' : '' %>>
+                            <%= emp.name %>
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tipo:</label>
+                <select name="type" class="form-control" onchange="this.form.submit()">
+                    <option value="all">Todos</option>
+                    <option value="checkin" <%= filters.type === 'checkin' ? 'selected' : '' %>>Entrada</option>
+                    <option value="checkout" <%= filters.type === 'checkout' ? 'selected' : '' %>>Salida</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <a href="/admin/attendance" class="btn">
+                    <i class="fas fa-times"></i> Limpiar
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> 
+            Total de registros: <strong><%= count.toLocaleString() %></strong>
+            <% if (filters.date) { %>
+                - Filtrado por fecha: <strong><%= filters.date %></strong>
+            <% } %>
+        </div>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Empleado</th>
+                    <th>Departamento</th>
+                    <th>Tipo</th>
+                    <th>Fecha y Hora</th>
+                    <th>Ubicación</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% attendance.forEach(record => { %>
+                <tr>
+                    <td>
+                        <strong><%= record.Employee.name %></strong>
+                        <br><small style="color: #6c757d;"><%= record.employeeId %></small>
+                    </td>
+                    <td><%= record.Employee.department %></td>
+                    <td>
+                        <span class="badge <%= record.type === 'checkin' ? 'badge-success' : 'badge-danger' %>">
+                            <%= record.type === 'checkin' ? 'Entrada' : 'Salida' %>
+                        </span>
+                    </td>
+                    <td>
+                        <strong><%= moment(record.timestamp).format('DD/MM/YYYY') %></strong>
+                        <br><%= moment(record.timestamp).format('HH:mm:ss') %>
+                    </td>
+                    <td>
+                        <% if (record.locationAddress) { %>
+                            <span data-toggle="tooltip" title="<%= record.locationAddress %>">
+                                <%= record.locationAddress.length > 30 ? 
+                                    record.locationAddress.substring(0, 30) + '...' : 
+                                    record.locationAddress %>
+                            </span>
+                            <% if (record.latitude && record.longitude) { %>
+                                <br>
+                                <small style="color: #6c757d;">
+                                    <%= record.latitude.toFixed(4) %>, <%= record.longitude.toFixed(4) %>
+                                </small>
+                            <% } %>
+                        <% } else { %>
+                            <span style="color: #6c757d;">No disponible</span>
+                        <% } %>
+                    </td>
+                    <td>
+                        <span class="badge <%= record.status === 'on_time' ? 'badge-success' : 
+                                            record.status === 'late' ? 'badge-warning' : 
+                                            record.status === 'outside_geofence' ? 'badge-danger' : 'badge-info' %>">
+                            <%= record.status === 'on_time' ? 'A tiempo' : 
+                               record.status === 'late' ? 'Tarde' :
+                               record.status === 'early' ? 'Temprano' :
+                               'Fuera de zona' %>
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem;">
+                            <button class="btn btn-sm btn-primary" 
+                                    onclick="viewAttendanceDetail(<%= record.id %>)"
+                                    data-toggle="tooltip" title="Ver detalle">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <% if (record.latitude && record.longitude) { %>
+                                <button class="btn btn-sm btn-info" 
+                                        onclick="viewOnMap(<%= record.latitude %>, <%= record.longitude %>)"
+                                        data-toggle="tooltip" title="Ver en mapa">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </button>
+                            <% } %>
+                        </div>
+                    </td>
+                </tr>
+                <% }) %>
+            </tbody>
+        </table>
+
+        <% if (attendance.length === 0) { %>
+            <div class="empty-state">
+                <i class="fas fa-clipboard-list"></i>
+                <h3>No hay registros</h3>
+                <p>No se encontraron registros con los filtros aplicados.</p>
+            </div>
+        <% } %>
+
+        <!-- Paginación -->
+        <% if (pagination.total > 1) { %>
+            <div class="pagination">
+                <% if (pagination.hasPrev) { %>
+                    <a href="?<%= new URLSearchParams({...filters, page: pagination.current - 1}) %>" 
+                       class="btn">
+                        <i class="fas fa-chevron-left"></i> Anterior
+                    </a>
+                <% } %>
+                
+                <span>
+                    Página <%= pagination.current %> de <%= pagination.total %>
+                </span>
+                
+                <% if (pagination.hasNext) { %>
+                    <a href="?<%= new URLSearchParams({...filters, page: pagination.current + 1}) %>" 
+                       class="btn">
+                        Siguiente <i class="fas fa-chevron-right"></i>
+                    </a>
+                <% } %>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<!-- Modal para registro manual -->
+<div id="manualEntryModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3>Registro Manual de Asistencia</h3>
+            <button class="btn-close" onclick="closeManualEntry()">&times;</button>
+        </div>
+        <form id="manualEntryForm" action="/admin/api/attendance/manual" method="POST">
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label" for="manualEmployee">Empleado *</label>
+                    <select class="form-control" id="manualEmployee" name="employeeId" required>
+                        <option value="">Seleccionar empleado...</option>
+                        <% employees.forEach(emp => { %>
+                            <option value="<%= emp.employeeId %>">
+                                <%= emp.name %> - <%= emp.department %>
+                            </option>
+                        <% }) %>
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="manualType">Tipo *</label>
+                        <select class="form-control" id="manualType" name="type" required>
+                            <option value="checkin">Entrada</option>
+                            <option value="checkout">Salida</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="manualTimestamp">Fecha y Hora *</label>
+                        <input type="datetime-local" class="form-control" id="manualTimestamp" 
+                               name="timestamp" value="<%= new Date().toISOString().slice(0, 16) %>" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="manualNotes">Notas</label>
+                    <textarea class="form-control" id="manualNotes" name="notes" 
+                              placeholder="Motivo del registro manual..." rows="3"></textarea>
+                </div>
+            </div>
+            <div class="card-footer" style="display: flex; gap: 1rem; justify-content: flex-end;">
+                <button type="button" class="btn" onclick="closeManualEntry()">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Registro</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Funciones de modal
+function openManualEntry() {
+    document.getElementById('manualEntryModal').style.display = 'flex';
+}
+
+function closeManualEntry() {
+    document.getElementById('manualEntryModal').style.display = 'none';
+}
+
+// Guardar registro manual
+handleFormSubmit('manualEntryForm', function(result) {
+    closeManualEntry();
+    window.adminApp.showNotification('Registro manual guardado exitosamente', 'success');
+    setTimeout(() => window.location.reload(), 1000);
+});
+
+// Ver detalle de registro
+function viewAttendanceDetail(id) {
+    // Implementar vista de detalle
+    window.adminApp.showNotification('Funcionalidad en desarrollo', 'info');
+}
+
+// Ver en mapa
+function viewOnMap(lat, lng) {
+    const url = `https://www.google.com/maps?q=${lat},${lng}`;
+    window.open(url, '_blank');
+}
+
+// Exportar datos
+function exportAttendance(format = 'csv') {
+    const params = new URLSearchParams({
+        date: '<%= filters.date || "" %>',
+        employee: '<%= filters.employee || "" %>',
+        type: '<%= filters.type || "" %>',
+        format: format
+    });
+    window.open(`/admin/attendance/export?${params}`, '_blank');
+}
+
+// Cerrar modales al hacer clic fuera
+window.addEventListener('click', function(event) {
+    const modals = ['manualEntryModal'];
+    modals.forEach(modalId => {
+        const modal = document.getElementById(modalId);
+        if (event.target === modal) {
+            if (modalId === 'manualEntryModal') closeManualEntry();
+        }
+    });
+});
+
+// Inicializar tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.adminApp) {
+        window.adminApp.initTooltips();
+    }
+});
+</script>

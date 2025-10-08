@@ -1,0 +1,219 @@
+<%- include('layout', { title: 'Estadísticas de Asistencia' }) -%>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Estadísticas de Asistencia</h2>
+        <div>
+            <button class="btn btn-success" onclick="exportStats()">
+                <i class="fas fa-download"></i> Exportar Reporte
+            </button>
+            <a href="/admin/attendance" class="btn btn-primary">
+                <i class="fas fa-list"></i> Ver Registros
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card-body">
+        <form method="get" class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="startDate">Fecha Inicio</label>
+                <input type="date" class="form-control" id="startDate" name="startDate" 
+                       value="<%= filters.startDate || moment().startOf('month').format('YYYY-MM-DD') %>">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="endDate">Fecha Fin</label>
+                <input type="date" class="form-control" id="endDate" name="endDate" 
+                       value="<%= filters.endDate || moment().format('YYYY-MM-DD') %>">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="department">Departamento</label>
+                <select class="form-control" id="department" name="department">
+                    <option value="all">Todos los departamentos</option>
+                    <option value="Ventas" <%= filters.department === 'Ventas' ? 'selected' : '' %>>Ventas</option>
+                    <option value="TI" <%= filters.department === 'TI' ? 'selected' : '' %>>TI</option>
+                    <option value="Recursos Humanos" <%= filters.department === 'Recursos Humanos' ? 'selected' : '' %>>Recursos Humanos</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-filter"></i> Aplicar Filtros
+                </button>
+                <a href="/admin/attendance/stats" class="btn">
+                    <i class="fas fa-times"></i> Limpiar
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body">
+        <!-- Resumen General -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Registros</h3>
+                <div class="stat-number"><%= stats.totalRecords %></div>
+                <small>Todos los registros</small>
+            </div>
+            <div class="stat-card">
+                <h3>Entradas</h3>
+                <div class="stat-number" style="color: var(--success);"><%= stats.checkIns %></div>
+                <small><%= ((stats.checkIns / stats.totalRecords) * 100 || 0).toFixed(1) %>% del total</small>
+            </div>
+            <div class="stat-card">
+                <h3>Salidas</h3>
+                <div class="stat-number" style="color: var(--danger);"><%= stats.checkOuts %></div>
+                <small><%= ((stats.checkOuts / stats.totalRecords) * 100 || 0).toFixed(1) %>% del total</small>
+            </div>
+            <div class="stat-card">
+                <h3>A Tiempo</h3>
+                <div class="stat-number" style="color: var(--success);"><%= stats.onTime %></div>
+                <small><%= ((stats.onTime / stats.totalRecords) * 100 || 0).toFixed(1) %>% del total</small>
+            </div>
+            <div class="stat-card">
+                <h3>Llegadas Tarde</h3>
+                <div class="stat-number" style="color: var(--warning);"><%= stats.late %></div>
+                <small><%= ((stats.late / stats.checkIns) * 100 || 0).toFixed(1) %>% de entradas</small>
+            </div>
+            <div class="stat-card">
+                <h3>Fuera de Zona</h3>
+                <div class="stat-number" style="color: var(--danger);"><%= stats.outsideGeofence %></div>
+                <small><%= ((stats.outsideGeofence / stats.totalRecords) * 100 || 0).toFixed(1) %>% del total</small>
+            </div>
+        </div>
+
+        <!-- Estadísticas por Empleado -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Estadísticas por Empleado</h3>
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Empleado</th>
+                            <th>Departamento</th>
+                            <th>Entradas</th>
+                            <th>Salidas</th>
+                            <th>Llegadas Tarde</th>
+                            <th>% Tardanza</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% employeeStats.forEach(empStat => { 
+                            const tardanzaPercent = ((empStat.late / empStat.checkIns) * 100) || 0;
+                        %>
+                        <tr>
+                            <td><strong><%= empStat.employee %></strong></td>
+                            <td><%= empStat.department %></td>
+                            <td><%= empStat.checkIns %></td>
+                            <td><%= empStat.checkOuts %></td>
+                            <td>
+                                <span style="color: <%= empStat.late > 0 ? 'var(--warning)' : 'var(--success)' %>; font-weight: bold;">
+                                    <%= empStat.late %>
+                                </span>
+                            </td>
+                            <td>
+                                <div style="background: #e9ecef; border-radius: 4px; height: 24px; position: relative;">
+                                    <div style="height: 100%; border-radius: 4px; width: <%= Math.min(tardanzaPercent, 100) %>%; 
+                                         background-color: <%= tardanzaPercent > 20 ? 'var(--danger)' : 
+                                                            tardanzaPercent > 10 ? 'var(--warning)' : 'var(--success)' %>;">
+                                    </div>
+                                    <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+                                          font-size: 0.75rem; font-weight: bold; color: #000; 
+                                          text-shadow: 0 0 2px rgba(255, 255, 255, 0.8);">
+                                        <%= tardanzaPercent.toFixed(1) %>%
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                <% if (tardanzaPercent === 0) { %>
+                                    <span class="badge badge-success">⭐ Excelente</span>
+                                <% } else if (tardanzaPercent <= 10) { %>
+                                    <span class="badge badge-primary">👍 Bueno</span>
+                                <% } else if (tardanzaPercent <= 20) { %>
+                                    <span class="badge badge-warning">⚠️ Regular</span>
+                                <% } else { %>
+                                    <span class="badge badge-danger">❌ Necesita mejora</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+
+                <% if (employeeStats.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fas fa-chart-bar"></i>
+                        <h3>No hay datos para mostrar</h3>
+                        <p>No se encontraron registros con los filtros aplicados.</p>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Resumen del Período -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Resumen del Período</h3>
+            </div>
+            <div class="card-body">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                    <div>
+                        <strong>Período analizado:</strong><br>
+                        <%= filters.startDate ? moment(filters.startDate).format('DD/MM/YYYY') : 'Inicio' %> 
+                        - 
+                        <%= filters.endDate ? moment(filters.endDate).format('DD/MM/YYYY') : 'Hoy' %>
+                    </div>
+                    <div>
+                        <strong>Total de empleados:</strong><br>
+                        <%= employeeStats.length %>
+                    </div>
+                    <div>
+                        <strong>Promedio de registros por día:</strong><br>
+                        <%= (stats.totalRecords / (filters.startDate && filters.endDate ? 
+                            (new Date(filters.endDate) - new Date(filters.startDate)) / (1000 * 60 * 60 * 24) : 1)).toFixed(1) %>
+                    </div>
+                    <div>
+                        <strong>Tasa de puntualidad:</strong><br>
+                        <%= ((stats.onTime / stats.totalRecords) * 100 || 0).toFixed(1) %>%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function exportStats() {
+    const params = new URLSearchParams({
+        startDate: '<%= filters.startDate || "" %>',
+        endDate: '<%= filters.endDate || "" %>',
+        department: '<%= filters.department || "" %>',
+        format: 'csv'
+    });
+    
+    window.open(`/admin/attendance/export-stats?${params}`, '_blank');
+}
+
+// Actualizar automáticamente al cambiar fechas
+document.getElementById('startDate').addEventListener('change', function() {
+    this.form.submit();
+});
+
+document.getElementById('endDate').addEventListener('change', function() {
+    this.form.submit();
+});
+
+document.getElementById('department').addEventListener('change', function() {
+    this.form.submit();
+});
+
+// Inicializar tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.adminApp) {
+        window.adminApp.initTooltips();
+    }
+});
+</script>

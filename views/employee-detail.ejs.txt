@@ -1,0 +1,221 @@
+<%- include('layout', { title: `Empleado - ${employee.name}` }) -%>
+
+<div class="card">
+    <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 style="color: white; margin: 0;"><%= employee.name %></h1>
+                <p style="color: rgba(255,255,255,0.8); margin: 0;">
+                    <%= employee.position %> - <%= employee.department %>
+                    <br>
+                    ID: <%= employee.employeeId %> | Tel: <%= employee.phone %>
+                </p>
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <span class="badge <%= employee.active ? 'badge-success' : 'badge-danger' %>">
+                    <%= employee.active ? 'Activo' : 'Inactivo' %>
+                </span>
+                <a href="/admin/employees" class="btn" style="background: rgba(255,255,255,0.2); color: white;">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </a>
+                <button class="btn btn-primary" onclick="editEmployee(<%= employee.id %>)">
+                    <i class="fas fa-edit"></i> Editar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Registros Este Mes</h3>
+                <div class="stat-number"><%= stats.totalThisMonth %></div>
+            </div>
+            <div class="stat-card">
+                <h3>Entradas</h3>
+                <div class="stat-number"><%= stats.checkIns %></div>
+            </div>
+            <div class="stat-card">
+                <h3>Salidas</h3>
+                <div class="stat-number"><%= stats.checkOuts %></div>
+            </div>
+            <div class="stat-card">
+                <h3>Llegadas Tarde</h3>
+                <div class="stat-number" style="color: var(--warning);"><%= stats.lateArrivals %></div>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin: 2rem 0;">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Información Personal</h3>
+                </div>
+                <div class="card-body">
+                    <table style="width: 100%;">
+                        <tr>
+                            <td style="padding: 0.5rem 0; width: 40%;"><strong>ID Empleado:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= employee.employeeId %></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Nombre:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= employee.name %></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Teléfono:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= employee.phone %></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Departamento:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= employee.department %></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Puesto:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= employee.position %></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Estado:</strong></td>
+                            <td style="padding: 0.5rem 0;">
+                                <span class="badge <%= employee.active ? 'badge-success' : 'badge-danger' %>">
+                                    <%= employee.active ? 'Activo' : 'Inactivo' %>
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Configuración Laboral</h3>
+                </div>
+                <div class="card-body">
+                    <table style="width: 100%;">
+                        <tr>
+                            <td style="padding: 0.5rem 0; width: 40%;"><strong>Horario:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= employee.checkInTime %> - <%= employee.checkOutTime %></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Geocerca:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= employee.geofenceRadius %> metros</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Ubicación Oficina:</strong></td>
+                            <td style="padding: 0.5rem 0;">
+                                <% if (employee.latitude && employee.longitude) { %>
+                                    <%= employee.latitude.toFixed(6) %>, <%= employee.longitude.toFixed(6) %>
+                                    <br>
+                                    <button class="btn btn-sm btn-info" onclick="viewOfficeOnMap(<%= employee.latitude %>, <%= employee.longitude %>)">
+                                        <i class="fas fa-map-marker-alt"></i> Ver en Mapa
+                                    </button>
+                                <% } else { %>
+                                    <span style="color: #6c757d;">No configurada</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Fecha de Registro:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= moment(employee.createdAt).format('DD/MM/YYYY HH:mm') %></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.5rem 0;"><strong>Última Actualización:</strong></td>
+                            <td style="padding: 0.5rem 0;"><%= moment(employee.updatedAt).format('DD/MM/YYYY HH:mm') %></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Registros de Asistencia - <%= moment().format('MMMM YYYY') %></h3>
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Hora</th>
+                            <th>Tipo</th>
+                            <th>Ubicación</th>
+                            <th>Estado</th>
+                            <th>Notas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% monthlyAttendance.forEach(record => { %>
+                        <tr>
+                            <td><strong><%= moment(record.timestamp).format('DD/MM/YYYY') %></strong></td>
+                            <td><%= moment(record.timestamp).format('HH:mm:ss') %></td>
+                            <td>
+                                <span class="badge <%= record.type === 'checkin' ? 'badge-success' : 'badge-danger' %>">
+                                    <%= record.type === 'checkin' ? 'Entrada' : 'Salida' %>
+                                </span>
+                            </td>
+                            <td>
+                                <% if (record.locationAddress) { %>
+                                    <span data-toggle="tooltip" title="<%= record.locationAddress %>">
+                                        <%= record.locationAddress.length > 30 ? 
+                                            record.locationAddress.substring(0, 30) + '...' : 
+                                            record.locationAddress %>
+                                    </span>
+                                <% } else { %>
+                                    <span style="color: #6c757d;">No disponible</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <span class="badge <%= record.status === 'on_time' ? 'badge-success' : 
+                                                    record.status === 'late' ? 'badge-warning' : 
+                                                    record.status === 'outside_geofence' ? 'badge-danger' : 'badge-info' %>">
+                                    <%= record.status === 'on_time' ? 'A tiempo' : 
+                                       record.status === 'late' ? 'Tarde' :
+                                       record.status === 'early' ? 'Temprano' :
+                                       'Fuera de zona' %>
+                                </span>
+                            </td>
+                            <td><%= record.notes || '-' %></td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+
+                <% if (monthlyAttendance.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h3>No hay registros este mes</h3>
+                        <p>No se encontraron registros de asistencia para este empleado en el mes actual.</p>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function editEmployee(id) {
+    window.location.href = `/admin/employees?edit=${id}`;
+}
+
+function viewOfficeOnMap(lat, lng) {
+    const url = `https://www.google.com/maps?q=${lat},${lng}`;
+    window.open(url, '_blank');
+}
+
+// Inicializar tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.adminApp) {
+        window.adminApp.initTooltips();
+    }
+});
+</script>
+
+<style>
+@media (max-width: 768px) {
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .card-body > div[style*="grid-template-columns"] {
+        grid-template-columns: 1fr;
+    }
+}
+</style>

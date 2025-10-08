@@ -1,0 +1,158 @@
+<%- include('layout', { title: 'Dashboard' }) -%>
+
+<div class="alert alert-info">
+    <i class="fas fa-info-circle"></i> Bienvenido al panel de administración. Aquí puedes ver las estadísticas en tiempo real del sistema.
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>Total Empleados</h3>
+        <div class="stat-number" id="total-employees"><%= totalEmployees %></div>
+        <small>Todos los empleados registrados</small>
+    </div>
+    <div class="stat-card">
+        <h3>Empleados Activos</h3>
+        <div class="stat-number" id="active-employees"><%= activeEmployees %></div>
+        <small>Empleados actualmente activos</small>
+    </div>
+    <div class="stat-card">
+        <h3>Entradas Hoy</h3>
+        <div class="stat-number" id="today-checkins"><%= todayCheckIns %></div>
+        <small>Registros de entrada hoy</small>
+    </div>
+    <div class="stat-card">
+        <h3>Salidas Hoy</h3>
+        <div class="stat-number" id="today-checkouts"><%= todayCheckOuts %></div>
+        <small>Registros de salida hoy</small>
+    </div>
+    <div class="stat-card">
+        <h3>Pendientes</h3>
+        <div class="stat-number" id="pending-checkins" style="color: var(--warning);"><%= pendingCheckIns %></div>
+        <small>Empleados sin entrada hoy</small>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Actividad Reciente</h3>
+        <button class="btn btn-primary" id="refresh-data">
+            <i class="fas fa-sync-alt"></i> Actualizar
+        </button>
+    </div>
+    <div class="card-body">
+        <table class="table" id="recent-activity">
+            <thead>
+                <tr>
+                    <th>Empleado</th>
+                    <th>Tipo</th>
+                    <th>Hora</th>
+                    <th>Ubicación</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% recentActivities.forEach(activity => { %>
+                <tr>
+                    <td>
+                        <strong><%= activity.Employee.name %></strong>
+                        <br><small class="text-muted"><%= activity.employeeId %></small>
+                    </td>
+                    <td>
+                        <span class="badge <%= activity.type === 'checkin' ? 'badge-success' : 'badge-danger' %>">
+                            <%= activity.type === 'checkin' ? 'Entrada' : 'Salida' %>
+                        </span>
+                    </td>
+                    <td>
+                        <strong><%= moment(activity.timestamp).format('DD/MM/YYYY') %></strong>
+                        <br><%= moment(activity.timestamp).format('HH:mm:ss') %>
+                    </td>
+                    <td><%= activity.locationAddress || 'N/A' %></td>
+                    <td>
+                        <span class="badge <%= activity.status === 'on_time' ? 'badge-success' : 
+                                            activity.status === 'late' ? 'badge-warning' : 
+                                            activity.status === 'outside_geofence' ? 'badge-danger' : 'badge-info' %>">
+                            <%= activity.status === 'on_time' ? 'A tiempo' : 
+                               activity.status === 'late' ? 'Tarde' :
+                               activity.status === 'early' ? 'Temprano' :
+                               'Fuera de zona' %>
+                        </span>
+                    </td>
+                </tr>
+                <% }) %>
+            </tbody>
+        </table>
+
+        <% if (recentActivities.length === 0) { %>
+            <div class="empty-state">
+                <i class="fas fa-clipboard-list"></i>
+                <h3>No hay actividad reciente</h3>
+                <p>No se han registrado actividades en el sistema.</p>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Resumen Semanal</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+            <% 
+            const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+            const weeklySummary = {};
+            
+            // Inicializar resumen semanal
+            days.forEach(day => {
+                weeklySummary[day] = { checkin: 0, checkout: 0 };
+            });
+            
+            // Procesar estadísticas semanales
+            weeklyStats.forEach(stat => {
+                const date = new Date(stat.date);
+                const dayName = days[date.getDay()];
+                if (weeklySummary[dayName]) {
+                    weeklySummary[dayName][stat.type] = parseInt(stat.count);
+                }
+            });
+            %>
+            
+            <% days.forEach(day => { %>
+            <div style="text-align: center; padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+                <strong><%= day %></strong>
+                <div style="display: flex; justify-content: space-around; margin-top: 0.5rem;">
+                    <div>
+                        <small>Entradas</small>
+                        <div style="color: var(--success); font-weight: bold;"><%= weeklySummary[day].checkin %></div>
+                    </div>
+                    <div>
+                        <small>Salidas</small>
+                        <div style="color: var(--danger); font-weight: bold;"><%= weeklySummary[day].checkout %></div>
+                    </div>
+                </div>
+            </div>
+            <% }) %>
+        </div>
+    </div>
+</div>
+
+<script>
+// Inicialización específica del dashboard
+function initPage() {
+    // Configurar botón de actualización
+    document.getElementById('refresh-data').addEventListener('click', function() {
+        window.adminApp.updateDashboardStats();
+        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Actualizando...';
+        setTimeout(() => {
+            this.innerHTML = '<i class="fas fa-sync-alt"></i> Actualizar';
+        }, 1000);
+    });
+}
+
+// Inicializar cuando el DOM esté listo
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPage);
+} else {
+    initPage();
+}
+</script>

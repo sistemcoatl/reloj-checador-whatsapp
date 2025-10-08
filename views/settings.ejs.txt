@@ -1,0 +1,399 @@
+<%- include('layout', { title: 'Configuración' }) -%>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Configuración del Sistema</h2>
+    </div>
+    <div class="card-body">
+        <div class="tabs">
+            <div class="tab active" data-tab="general">General</div>
+            <div class="tab" data-tab="whatsapp">WhatsApp</div>
+            <div class="tab" data-tab="geolocation">Geolocalización</div>
+            <div class="tab" data-tab="notifications">Notificaciones</div>
+        </div>
+
+        <!-- Pestaña General -->
+        <div class="tab-content active" id="general-tab">
+            <form id="generalSettings">
+                <div class="form-group">
+                    <label class="form-label" for="companyName">Nombre de la Empresa</label>
+                    <input type="text" class="form-control" id="companyName" name="companyName" 
+                           value="<%= settings['company.name'] || 'Mi Empresa' %>">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="businessHoursStart">Horario Laboral Inicio</label>
+                        <input type="time" class="form-control" id="businessHoursStart" 
+                               name="businessHoursStart" value="<%= settings['company.work_start'] || '09:00' %>">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="businessHoursEnd">Horario Laboral Fin</label>
+                        <input type="time" class="form-control" id="businessHoursEnd" 
+                               name="businessHoursEnd" value="<%= settings['company.work_end'] || '18:00' %>">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="defaultGeofenceRadius">Radio de Geocerca por Defecto (metros)</label>
+                    <input type="number" class="form-control" id="defaultGeofenceRadius" 
+                           name="defaultGeofenceRadius" value="<%= settings['geolocation.default_radius'] || 100 %>" 
+                           min="50" max="1000">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="timezone">Zona Horaria</label>
+                    <select class="form-control" id="timezone" name="timezone">
+                        <option value="America/Mexico_City" selected>Ciudad de México</option>
+                        <option value="America/New_York">Nueva York</option>
+                        <option value="America/Los_Angeles">Los Ángeles</option>
+                        <option value="UTC">UTC</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Guardar Configuración General
+                </button>
+            </form>
+        </div>
+
+        <!-- Pestaña WhatsApp -->
+        <div class="tab-content" id="whatsapp-tab">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Estado de WhatsApp</h3>
+                </div>
+                <div class="card-body">
+                    <div id="whatsappStatus">
+                        <div class="loading">Cargando estado de WhatsApp...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3>Envío de Mensajes</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="form-label">Enviar Mensaje de Prueba</label>
+                        <div class="form-row">
+                            <div class="form-group" style="flex: 2;">
+                                <input type="text" class="form-control" id="testPhone" 
+                                       placeholder="5215512345678">
+                            </div>
+                            <div class="form-group" style="flex: 3;">
+                                <input type="text" class="form-control" id="testMessage" 
+                                       placeholder="Mensaje de prueba" value="🤖 Mensaje de prueba del sistema de asistencia">
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <button class="btn btn-primary btn-block" onclick="sendTestMessage()">
+                                    <i class="fas fa-paper-plane"></i> Enviar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Mensaje de Broadcast</label>
+                        <textarea class="form-control" id="broadcastMessage" 
+                                  placeholder="Escribe el mensaje para enviar a todos los empleados..." 
+                                  rows="4"></textarea>
+                        <div style="margin-top: 0.5rem;">
+                            <button class="btn btn-warning" onclick="sendBroadcast()">
+                                <i class="fas fa-bullhorn"></i> Enviar a Todos los Empleados
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña Geolocalización -->
+        <div class="tab-content" id="geolocation-tab">
+            <form id="locationSettings">
+                <div class="form-group">
+                    <label class="form-label">Ubicación de la Oficina</label>
+                    <div id="map" style="height: 300px; background: #e9ecef; border-radius: 8px; 
+                         display: flex; align-items: center; justify-content: center; color: #6c757d;">
+                        <i class="fas fa-map-marker-alt"></i> Mapa de ubicación (simulado)
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="officeLatitude">Latitud</label>
+                        <input type="number" step="any" class="form-control" id="officeLatitude" 
+                               name="officeLatitude" value="19.4326">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="officeLongitude">Longitud</label>
+                        <input type="number" step="any" class="form-control" id="officeLongitude" 
+                               name="officeLongitude" value="-99.1332">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="requireLocation" name="requireLocation" checked> 
+                        Requerir ubicación para checado
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="strictGeofence" name="strictGeofence"> 
+                        Bloquear checado fuera de geocerca
+                    </label>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Guardar Configuración de Ubicación
+                </button>
+            </form>
+        </div>
+
+        <!-- Pestaña Notificaciones -->
+        <div class="tab-content" id="notifications-tab">
+            <form id="notificationSettings">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Recordatorios Automáticos</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="enableReminders" name="enableReminders" checked> 
+                                Habilitar recordatorios automáticos
+                            </label>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="checkInReminder">Recordatorio de Entrada (minutos antes)</label>
+                                <input type="number" class="form-control" id="checkInReminder" 
+                                       name="checkInReminder" value="5" min="0" max="60">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="checkOutReminder">Recordatorio de Salida (minutos antes)</label>
+                                <input type="number" class="form-control" id="checkOutReminder" 
+                                       name="checkOutReminder" value="5" min="0" max="60">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Alertas para Administradores</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="alertLate" name="alertLate" checked> 
+                                Alertar por llegadas tardías
+                            </label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="alertNoCheckIn" name="alertNoCheckIn" checked> 
+                                Alertar por empleados sin checado
+                            </label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="adminPhone">Teléfono para Alertas (WhatsApp)</label>
+                            <input type="text" class="form-control" id="adminPhone" name="adminPhone" 
+                                   placeholder="5215512345678">
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Guardar Configuración de Notificaciones
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Sistema de pestañas
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+        const tabName = this.getAttribute('data-tab');
+        
+        // Ocultar todos los contenidos de pestañas
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+        });
+        
+        // Desactivar todos los botones de pestañas
+        document.querySelectorAll('.tab').forEach(t => {
+            t.classList.remove('active');
+        });
+        
+        // Mostrar la pestaña específica y activar el botón
+        document.getElementById(tabName + '-tab').classList.add('active');
+        this.classList.add('active');
+        
+        // Cargar contenido específico si es necesario
+        if (tabName === 'whatsapp') {
+            loadWhatsAppStatus();
+        }
+    });
+});
+
+// Cargar estado de WhatsApp
+async function loadWhatsAppStatus() {
+    try {
+        const response = await fetch('/api/whatsapp/status');
+        const result = await response.json();
+        
+        const statusElement = document.getElementById('whatsappStatus');
+        
+        if (result.success) {
+            const status = result.data;
+            let statusHtml = '';
+            
+            if (status.isReady) {
+                statusHtml = `
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 10px; height: 10px; background: var(--success); border-radius: 50%;"></div>
+                        <span style="font-weight: bold; color: var(--success);">Conectado y listo</span>
+                    </div>
+                    <p style="margin: 0.5rem 0 0 0; color: #6c757d;">WhatsApp está funcionando correctamente</p>
+                `;
+            } else if (status.qrCode) {
+                statusHtml = `
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 10px; height: 10px; background: var(--warning); border-radius: 50%; animation: pulse 1.5s infinite;"></div>
+                        <span style="font-weight: bold; color: var(--warning);">Esperando código QR</span>
+                    </div>
+                    <p style="margin: 0.5rem 0 0 0; color: #6c757d;">Escanea el código QR en la terminal del servidor</p>
+                `;
+            } else {
+                statusHtml = `
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 10px; height: 10px; background: var(--danger); border-radius: 50%;"></div>
+                        <span style="font-weight: bold; color: var(--danger);">Desconectado</span>
+                    </div>
+                    <p style="margin: 0.5rem 0 0 0; color: #6c757d;">WhatsApp no está conectado</p>
+                `;
+            }
+            
+            statusElement.innerHTML = statusHtml;
+        } else {
+            throw new Error(result.error);
+        }
+    } catch (error) {
+        document.getElementById('whatsappStatus').innerHTML = `
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div style="width: 10px; height: 10px; background: var(--danger); border-radius: 50%;"></div>
+                <span style="font-weight: bold; color: var(--danger);">Error cargando estado</span>
+            </div>
+            <p style="margin: 0.5rem 0 0 0; color: #6c757d;">${error.message}</p>
+        `;
+    }
+}
+
+// Enviar mensaje de prueba
+async function sendTestMessage() {
+    const phone = document.getElementById('testPhone').value;
+    const message = document.getElementById('testMessage').value;
+    
+    if (!phone) {
+        window.adminApp.showNotification('Ingresa un número de teléfono', 'warning');
+        return;
+    }
+    
+    if (!message) {
+        window.adminApp.showNotification('Ingresa un mensaje', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/whatsapp/send-test', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ phone, message })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            window.adminApp.showNotification('Mensaje de prueba enviado', 'success');
+            document.getElementById('testPhone').value = '';
+        } else {
+            throw new Error(result.error);
+        }
+    } catch (error) {
+        window.adminApp.showNotification(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Enviar broadcast
+async function sendBroadcast() {
+    const message = document.getElementById('broadcastMessage').value;
+    
+    if (!message) {
+        window.adminApp.showNotification('Escribe un mensaje para el broadcast', 'warning');
+        return;
+    }
+    
+    if (!confirm('¿Estás seguro de que quieres enviar este mensaje a todos los empleados?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/whatsapp/broadcast', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ message })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            window.adminApp.showNotification(
+                `Broadcast enviado a ${result.data.sent} empleados`, 
+                'success'
+            );
+            document.getElementById('broadcastMessage').value = '';
+        } else {
+            throw new Error(result.error);
+        }
+    } catch (error) {
+        window.adminApp.showNotification(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Configurar envío de formularios
+handleFormSubmit('generalSettings', function(result) {
+    window.adminApp.showNotification('Configuración general guardada', 'success');
+});
+
+handleFormSubmit('locationSettings', function(result) {
+    window.adminApp.showNotification('Configuración de ubicación guardada', 'success');
+});
+
+handleFormSubmit('notificationSettings', function(result) {
+    window.adminApp.showNotification('Configuración de notificaciones guardada', 'success');
+});
+
+// CSS para animaciones
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+`;
+document.head.appendChild(style);
+</script>

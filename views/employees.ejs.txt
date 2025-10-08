@@ -1,0 +1,361 @@
+<%- include('layout', { title: 'Gestión de Empleados' }) -%>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Gestión de Empleados</h2>
+        <div>
+            <button class="btn btn-primary" onclick="openEmployeeModal()">
+                <i class="fas fa-plus"></i> Agregar Empleado
+            </button>
+            <button class="btn btn-success" onclick="exportEmployees()">
+                <i class="fas fa-download"></i> Exportar
+            </button>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card-body">
+        <form method="get" class="form-row">
+            <div class="form-group">
+                <label class="form-label">Departamento:</label>
+                <select name="department" class="form-control" onchange="this.form.submit()">
+                    <option value="all">Todos los departamentos</option>
+                    <% departments.forEach(dept => { %>
+                        <option value="<%= dept %>" <%= filters.department === dept ? 'selected' : '' %>>
+                            <%= dept %>
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Estado:</label>
+                <select name="status" class="form-control" onchange="this.form.submit()">
+                    <option value="all">Todos</option>
+                    <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>Activos</option>
+                    <option value="inactive" <%= filters.status === 'inactive' ? 'selected' : '' %>>Inactivos</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <a href="/admin/employees" class="btn">
+                    <i class="fas fa-times"></i> Limpiar
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Teléfono</th>
+                    <th>Departamento</th>
+                    <th>Puesto</th>
+                    <th>Horario</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% employees.forEach(employee => { %>
+                <tr>
+                    <td><%= employee.employeeId %></td>
+                    <td>
+                        <strong><%= employee.name %></strong>
+                    </td>
+                    <td><%= employee.phone %></td>
+                    <td><%= employee.department %></td>
+                    <td><%= employee.position %></td>
+                    <td><%= employee.checkInTime %> - <%= employee.checkOutTime %></td>
+                    <td>
+                        <span class="badge <%= employee.active ? 'badge-success' : 'badge-danger' %>">
+                            <%= employee.active ? 'Activo' : 'Inactivo' %>
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem;">
+                            <a href="/admin/employees/<%= employee.id %>" class="btn btn-sm btn-primary" 
+                               data-toggle="tooltip" title="Ver detalle">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <button class="btn btn-sm btn-warning" 
+                                    onclick="editEmployee(<%= employee.id %>)"
+                                    data-toggle="tooltip" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" 
+                                    onclick="deleteEmployee(<%= employee.id %>)"
+                                    data-toggle="tooltip" title="Eliminar">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                <% }) %>
+            </tbody>
+        </table>
+
+        <% if (employees.length === 0) { %>
+            <div class="empty-state">
+                <i class="fas fa-users"></i>
+                <h3>No hay empleados</h3>
+                <p>No se encontraron empleados con los filtros aplicados.</p>
+                <button class="btn btn-primary" onclick="openEmployeeModal()">
+                    <i class="fas fa-plus"></i> Agregar Primer Empleado
+                </button>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<!-- Modal para agregar/editar empleado -->
+<div id="employeeModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3 id="modalTitle">Agregar Empleado</h3>
+            <button class="btn-close" onclick="closeEmployeeModal()">&times;</button>
+        </div>
+        <form id="employeeForm">
+            <input type="hidden" id="employeeId" name="id">
+            
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="name">Nombre completo *</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="employeeIdField">ID de empleado *</label>
+                        <input type="text" class="form-control" id="employeeIdField" name="employeeId" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="phone">Teléfono WhatsApp *</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" 
+                               pattern="521\d{10}" placeholder="5215512345678" required>
+                        <small>Formato: 521 + 10 dígitos</small>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="department">Departamento *</label>
+                        <input type="text" class="form-control" id="department" name="department" 
+                               list="departments" required>
+                        <datalist id="departments">
+                            <% departments.forEach(dept => { %>
+                                <option value="<%= dept %>">
+                            <% }) %>
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="position">Puesto *</label>
+                        <input type="text" class="form-control" id="position" name="position" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="active">Estado</label>
+                        <select class="form-control" id="active" name="active">
+                            <option value="true">Activo</option>
+                            <option value="false">Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="checkInTime">Hora de entrada *</label>
+                        <input type="time" class="form-control" id="checkInTime" name="checkInTime" 
+                               value="09:00" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="checkOutTime">Hora de salida *</label>
+                        <input type="time" class="form-control" id="checkOutTime" name="checkOutTime" 
+                               value="18:00" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="latitude">Latitud oficina</label>
+                        <input type="number" step="any" class="form-control" id="latitude" name="latitude">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="longitude">Longitud oficina</label>
+                        <input type="number" step="any" class="form-control" id="longitude" name="longitude">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="geofenceRadius">Radio geocerca (metros)</label>
+                        <input type="number" class="form-control" id="geofenceRadius" name="geofenceRadius" 
+                               value="100" min="50" max="1000">
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer" style="display: flex; gap: 1rem; justify-content: flex-end;">
+                <button type="button" class="btn" onclick="closeEmployeeModal()">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Empleado</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let currentEditingId = null;
+
+// Funciones del modal
+function openEmployeeModal(employee = null) {
+    const modal = document.getElementById('employeeModal');
+    const title = document.getElementById('modalTitle');
+    const form = document.getElementById('employeeForm');
+    
+    if (employee) {
+        title.textContent = 'Editar Empleado';
+        currentEditingId = employee.id;
+        
+        // Llenar formulario con datos del empleado
+        document.getElementById('employeeId').value = employee.id;
+        document.getElementById('name').value = employee.name;
+        document.getElementById('phone').value = employee.phone;
+        document.getElementById('employeeIdField').value = employee.employeeId;
+        document.getElementById('department').value = employee.department;
+        document.getElementById('position').value = employee.position;
+        document.getElementById('checkInTime').value = employee.checkInTime;
+        document.getElementById('checkOutTime').value = employee.checkOutTime;
+        document.getElementById('latitude').value = employee.latitude || '';
+        document.getElementById('longitude').value = employee.longitude || '';
+        document.getElementById('geofenceRadius').value = employee.geofenceRadius || 100;
+        document.getElementById('active').value = employee.active.toString();
+    } else {
+        title.textContent = 'Agregar Empleado';
+        currentEditingId = null;
+        form.reset();
+        document.getElementById('checkInTime').value = '09:00';
+        document.getElementById('checkOutTime').value = '18:00';
+        document.getElementById('geofenceRadius').value = '100';
+        document.getElementById('active').value = 'true';
+    }
+    
+    modal.style.display = 'block';
+}
+
+function closeEmployeeModal() {
+    document.getElementById('employeeModal').style.display = 'none';
+    currentEditingId = null;
+}
+
+// Guardar empleado
+handleFormSubmit('employeeForm', function(result) {
+    closeEmployeeModal();
+    window.location.reload();
+});
+
+// Funciones de empleados
+async function editEmployee(id) {
+    try {
+        const response = await fetch(`/api/employees/${id}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            openEmployeeModal(result.data);
+        } else {
+            throw new Error(result.error);
+        }
+    } catch (error) {
+        window.adminApp.showNotification(`Error: ${error.message}`, 'error');
+    }
+}
+
+async function deleteEmployee(id) {
+    if (!confirm('¿Estás seguro de que quieres eliminar este empleado?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/admin/api/employees/${id}`, {
+            method: 'DELETE'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            window.adminApp.showNotification('Empleado eliminado correctamente', 'success');
+            setTimeout(() => window.location.reload(), 1000);
+        } else {
+            throw new Error(result.error);
+        }
+    } catch (error) {
+        window.adminApp.showNotification(`Error: ${error.message}`, 'error');
+    }
+}
+
+function exportEmployees() {
+    const params = new URLSearchParams({
+        department: '<%= filters.department || "" %>',
+        status: '<%= filters.status || "" %>'
+    });
+    window.open(`/admin/employees/export?${params}`, '_blank');
+}
+
+// Cerrar modal al hacer clic fuera
+window.addEventListener('click', function(event) {
+    const modal = document.getElementById('employeeModal');
+    if (event.target === modal) {
+        closeEmployeeModal();
+    }
+});
+
+// Inicializar tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.adminApp) {
+        window.adminApp.initTooltips();
+    }
+});
+</script>
+
+<style>
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1050;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 8px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+}
+
+.card-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #e9ecef;
+    background: #f8f9fa;
+}
+
+.text-muted {
+    color: #6c757d !important;
+}
+</style>
